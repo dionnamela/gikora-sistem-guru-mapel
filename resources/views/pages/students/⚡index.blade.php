@@ -3,20 +3,25 @@
 use App\Models\ClassGroup;
 use App\Models\Student;
 use Flux\Flux;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 new #[Title('Students')] class extends Component {
     use WithPagination;
+    use WithFileUploads;
 
     public ?int $studentId = null;
     public string $name = '';
     public string $birth_date = '';
     public ?int $class_group_id = null;
     public string $gender = '';
+    public $csvFile = null;
 
     #[Computed]
     public function students()
@@ -37,6 +42,13 @@ new #[Title('Students')] class extends Component {
     {
         $this->resetForm();
         Flux::modal('student-form')->show();
+    }
+
+    public function openImport(): void
+    {
+        $this->reset('csvFile');
+        $this->resetValidation();
+        Flux::modal('student-import')->show();
     }
 
     public function edit(int $id): void
@@ -74,6 +86,162 @@ new #[Title('Students')] class extends Component {
         $this->resetForm();
     }
 
+    public function importStudents(): void
+    {
+        $this->validate([
+            'csvFile' => ['required', 'file', 'extensions:csv', 'max:2048'],
+        ]);
+
+        $path = $this->csvFile->getRealPath();
+        $handle = $path ? fopen($path, 'r') : false;
+
+        if ($handle === false) {
+            throw ValidationException::withMessages([
+                'csvFile' => 'The uploaded CSV file could not be read.',
+            ]);
+        }
+
+        try {
+            $header = fgetcsv($handle, 0, ',', '"', '');
+
+            if ($header === false) {
+                throw ValidationException::withMessages([
+                    'csvFile' => 'The CSV file is empty.',
+                ]);
+            }
+
+            $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]) ?? (string) $header[0];
+            $columns = array_map(static fn ($column): string => trim((string) $column), $header);
+            $columnIndexes = array_flip($columns);
+            $requiredColumns = ['nama', 'rombel', 'jenis_kelamin', 'tanggal_lahir'];
+            $missingColumns = array_diff($requiredColumns, array_keys($columnIndexes));
+
+            if ($missingColumns !== [] || count($columnIndexes) !== count($columns)) {
+                throw ValidationException::withMessages([
+                    'csvFile' => 'The CSV must include the columns nama, rombel, jenis_kelamin, and tanggal_lahir exactly once.',
+                ]);
+            }
+
+            $classGroupIds = [];
+
+            foreach (ClassGroup::query()->get(['id', 'name']) as $classGroup) {
+                $classGroupIds[$this->normalizeClassGroupName($classGroup->name)] = $classGroup->id;
+            }
+
+            $studentRows = [];
+            $rowErrors = [];
+            $lineNumber = 1;
+
+            while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+                $lineNumber++;
+
+                if (count(array_filter($row, static fn ($value): bool => trim((string) $value) !== '')) === 0) {
+                    continue;
+                }
+
+                if (count($row) !== count($columns)) {
+                    $rowErrors[] = "Line {$lineNumber} has an unexpected number of columns.";
+                    continue;
+                }
+
+                $name = trim((string) $row[$columnIndexes['nama']]);
+                $classGroupName = trim((string) $row[$columnIndexes['rombel']]);
+                $gender = strtoupper(trim((string) $row[$columnIndexes['jenis_kelamin']]));
+                $birthDate = $this->parseCsvBirthDate(trim((string) $row[$columnIndexes['tanggal_lahir']]));
+                $classGroupId = $classGroupIds[$this->normalizeClassGroupName($classGroupName)] ?? null;
+                $issues = [];
+
+                if ($name === '') {
+                    $issues[] = 'nama is required';
+                } elseif (mb_strlen($name) > 100) {
+                    $issues[] = 'nama must not exceed 100 characters';
+                }
+
+                if ($classGroupId === null) {
+                    $issues[] = "rombel '{$classGroupName}' does not exist";
+                }
+
+                if (! in_array($gender, ['L', 'P'], true)) {
+                    $issues[] = 'jenis_kelamin must be L or P';
+                }
+
+                if ($birthDate === null) {
+                    $issues[] = 'tanggal_lahir must use M/D/YYYY and be before today';
+                }
+
+                if ($issues !== []) {
+                    $rowErrors[] = "Line {$lineNumber}: ".implode(', ', $issues).'.';
+                    continue;
+                }
+
+                $studentRows[] = [
+                    'name' => $name,
+                    'birth_date' => $birthDate,
+                    'class_group_id' => $classGroupId,
+                    'gender' => $gender,
+                ];
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        if ($rowErrors !== []) {
+            $message = implode(' ', array_slice($rowErrors, 0, 5));
+
+            if (count($rowErrors) > 5) {
+                $message .= ' '.(count($rowErrors) - 5).' additional row errors were found.';
+            }
+
+            throw ValidationException::withMessages(['csvFile' => $message]);
+        }
+
+        if ($studentRows === []) {
+            throw ValidationException::withMessages([
+                'csvFile' => 'The CSV does not contain any student rows.',
+            ]);
+        }
+
+        $importedCount = 0;
+        $duplicateCount = 0;
+
+        DB::transaction(function () use ($studentRows, &$importedCount, &$duplicateCount): void {
+            $classGroupIds = array_values(array_unique(array_column($studentRows, 'class_group_id')));
+            $existingKeys = [];
+
+            foreach (Student::query()
+                ->whereIn('class_group_id', $classGroupIds)
+                ->get(['name', 'birth_date', 'class_group_id']) as $student) {
+                $existingKeys[$this->studentImportKey(
+                    $student->name,
+                    $student->birth_date->toDateString(),
+                    $student->class_group_id,
+                )] = true;
+            }
+
+            foreach ($studentRows as $studentRow) {
+                $key = $this->studentImportKey(
+                    $studentRow['name'],
+                    $studentRow['birth_date'],
+                    $studentRow['class_group_id'],
+                );
+
+                if (isset($existingKeys[$key])) {
+                    $duplicateCount++;
+                    continue;
+                }
+
+                Student::create($studentRow);
+                $existingKeys[$key] = true;
+                $importedCount++;
+            }
+        });
+
+        Flux::modal('student-import')->close();
+        $this->reset('csvFile');
+        $this->resetValidation();
+        session()->flash('status', "Imported {$importedCount} students; skipped {$duplicateCount} duplicate rows.");
+    }
+
     public function confirmDelete(int $id): void
     {
         $student = Student::findOrFail($id);
@@ -98,18 +266,49 @@ new #[Title('Students')] class extends Component {
         $this->reset(['studentId', 'name', 'birth_date', 'class_group_id', 'gender']);
         $this->resetValidation();
     }
+
+    private function normalizeClassGroupName(string $name): string
+    {
+        return strtolower(preg_replace('/\s+/', ' ', trim($name)) ?? trim($name));
+    }
+
+    private function parseCsvBirthDate(string $value): ?string
+    {
+        $date = \DateTimeImmutable::createFromFormat('!n/j/Y', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+
+        if (
+            $date === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+            || $date->format('Y-m-d') >= now()->toDateString()
+        ) {
+            return null;
+        }
+
+        return $date->format('Y-m-d');
+    }
+
+    private function studentImportKey(string $name, string $birthDate, int $classGroupId): string
+    {
+        return serialize([$classGroupId, $birthDate, mb_strtolower($name)]);
+    }
 };
 ?>
 
 <div class="space-y-6">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <flux:heading size="xl">Students</flux:heading>
             <flux:subheading>Manage student data</flux:subheading>
         </div>
-        <flux:button variant="primary" icon="plus" wire:click="create">
-            Add Student
-        </flux:button>
+        <div class="flex gap-2">
+            <flux:button icon="arrow-up-tray" wire:click="openImport">
+                Import CSV
+            </flux:button>
+            <flux:button variant="primary" icon="plus" wire:click="create">
+                Add Student
+            </flux:button>
+        </div>
     </div>
 
     @if (session('status'))
@@ -165,6 +364,39 @@ new #[Title('Students')] class extends Component {
     </div>
 
     {{ $this->students->links() }}
+
+    {{-- CSV import modal --}}
+    <flux:modal name="student-import" class="md:w-96">
+        <form wire:submit="importStudents" class="space-y-6">
+            <div>
+                <flux:heading size="lg">Import Students</flux:heading>
+                <flux:text class="mt-2">
+                    Upload a CSV with the columns nama, rombel, jenis_kelamin, and tanggal_lahir. Dates must use M/D/YYYY.
+                    Rows matching an existing student's name, class, and birth date are skipped.
+                </flux:text>
+            </div>
+
+            <flux:field>
+                <flux:label>CSV file</flux:label>
+                <input
+                    type="file"
+                    wire:model="csvFile"
+                    accept=".csv"
+                    class="block w-full text-sm text-zinc-700 file:mr-4 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-4 file:py-2 file:text-sm file:font-medium file:text-zinc-700 hover:file:bg-zinc-200 dark:text-zinc-300 dark:file:bg-zinc-800 dark:file:text-zinc-200 dark:hover:file:bg-zinc-700" />
+                <flux:error name="csvFile" />
+            </flux:field>
+
+            <div class="flex gap-2">
+                <flux:spacer />
+                <flux:modal.close>
+                    <flux:button variant="ghost">Cancel</flux:button>
+                </flux:modal.close>
+                <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="importStudents,csvFile">
+                    Import
+                </flux:button>
+            </div>
+        </form>
+    </flux:modal>
 
     {{-- Create / Edit modal --}}
     <flux:modal name="student-form" class="md:w-96">

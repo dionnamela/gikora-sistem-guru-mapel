@@ -363,7 +363,100 @@ new #[Title('Students')] class extends Component {
         </table>
     </div>
 
-    {{ $this->students->links() }}
+    @if ($this->students->hasPages())
+    @php
+        $lastPage = $this->students->lastPage();
+        $currentPage = $this->students->currentPage();
+        $startPage = max(1, $currentPage - 2);
+        $endPage = min($lastPage, $startPage + 4);
+        $startPage = max(1, $endPage - 4);
+    @endphp
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+            Showing
+            <span class="font-medium text-zinc-700 dark:text-zinc-200">{{ $this->students->firstItem() }}</span>
+            to
+            <span class="font-medium text-zinc-700 dark:text-zinc-200">{{ $this->students->lastItem() }}</span>
+            of
+            <span class="font-medium text-zinc-700 dark:text-zinc-200">{{ $this->students->total() }}</span>
+            results
+        </p>
+
+        <nav role="navigation" aria-label="Pagination" class="flex flex-wrap items-center justify-center gap-1 sm:justify-end">
+            <button
+                type="button"
+                wire:click="previousPage"
+                wire:loading.attr="disabled"
+                wire:target="previousPage,nextPage,setPage"
+                @disabled($this->students->onFirstPage())
+                class="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:text-zinc-300 disabled:hover:bg-transparent dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white dark:focus-visible:outline-zinc-400 dark:disabled:text-zinc-600 dark:disabled:hover:bg-transparent">
+                Previous
+            </button>
+
+            <div class="flex items-center gap-1">
+                @if ($startPage > 1)
+                <button
+                    type="button"
+                    wire:click="setPage(1)"
+                    wire:loading.attr="disabled"
+                    wire:target="previousPage,nextPage,setPage"
+                    aria-label="Go to page 1"
+                    class="inline-flex h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white dark:focus-visible:outline-zinc-400">
+                    1
+                </button>
+                @if ($startPage > 2)
+                <span aria-hidden="true" class="px-1 text-sm text-zinc-400 dark:text-zinc-500">...</span>
+                @endif
+                @endif
+
+                @for ($page = $startPage; $page <= $endPage; $page++)
+                    @if ($page === $currentPage)
+                    <span
+                        aria-current="page"
+                        class="inline-flex h-9 min-w-9 items-center justify-center border-b-2 border-blue-600 px-2 text-sm font-semibold text-blue-700 dark:border-blue-400 dark:text-blue-300">
+                        {{ $page }}
+                    </span>
+                    @else
+                    <button
+                        type="button"
+                        wire:click="setPage({{ $page }})"
+                        wire:loading.attr="disabled"
+                        wire:target="previousPage,nextPage,setPage"
+                        aria-label="Go to page {{ $page }}"
+                        class="inline-flex h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white dark:focus-visible:outline-zinc-400">
+                        {{ $page }}
+                    </button>
+                    @endif
+                @endfor
+
+                @if ($endPage < $lastPage)
+                @if ($endPage < $lastPage - 1)
+                <span aria-hidden="true" class="px-1 text-sm text-zinc-400 dark:text-zinc-500">...</span>
+                @endif
+                <button
+                    type="button"
+                    wire:click="setPage({{ $lastPage }})"
+                    wire:loading.attr="disabled"
+                    wire:target="previousPage,nextPage,setPage"
+                    aria-label="Go to page {{ $lastPage }}"
+                    class="inline-flex h-9 min-w-9 items-center justify-center rounded-md px-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white dark:focus-visible:outline-zinc-400">
+                    {{ $lastPage }}
+                </button>
+                @endif
+            </div>
+
+            <button
+                type="button"
+                wire:click="nextPage"
+                wire:loading.attr="disabled"
+                wire:target="previousPage,nextPage,setPage"
+                @disabled($this->students->onLastPage())
+                class="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:text-zinc-300 disabled:hover:bg-transparent dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white dark:focus-visible:outline-zinc-400 dark:disabled:text-zinc-600 dark:disabled:hover:bg-transparent">
+                Next
+            </button>
+        </nav>
+    </div>
+    @endif
 
     {{-- CSV import modal --}}
     <flux:modal name="student-import" class="md:w-96">

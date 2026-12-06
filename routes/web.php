@@ -12,4 +12,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('attendance/history', 'pages::attendance.history')->name('attendance.history');
 });
 
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';

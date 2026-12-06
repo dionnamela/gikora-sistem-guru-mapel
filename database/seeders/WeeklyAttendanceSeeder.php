@@ -9,46 +9,46 @@ use Illuminate\Support\Carbon;
 
 class WeeklyAttendanceSeeder extends Seeder
 {
-    public function run(): void
-    {
-        $startDate = Carbon::create(2026, 7, 2);
-        $endDate = Carbon::create(2026, 12, 31);
+ public function run(): void
+ {
+  $startDate = Carbon::create(2026, 7, 2);
+  $endDate = Carbon::create(2026, 12, 31);
 
-        $weeklyDates = [];
+  $weeklyDates = [];
 
-        for ($date = $startDate->copy(); $date->lte($endDate); $date->addWeek()) {
-            $weeklyDates[] = $date->copy()->startOfDay();
-        }
+  for ($date = $startDate->copy(); $date->lte($endDate); $date->addWeek()) {
+   $weeklyDates[] = $date->copy()->startOfDay();
+  }
 
-        foreach (Student::query()->orderBy('id')->cursor() as $student) {
-            foreach ($weeklyDates as $index => $attendanceDate) {
-                Attendance::query()->firstOrCreate([
-                    'student_id' => $student->id,
-                    'attendance_date' => $attendanceDate->toDateString(),
-                ], [
-                    'status' => $this->statusFor($student->id, $index),
-                    'note' => null,
-                ]);
-            }
-        }
-    }
+  foreach (Student::query()->orderBy('id')->cursor() as $student) {
+   foreach ($weeklyDates as $index => $attendanceDate) {
+    Attendance::query()->firstOrCreate([
+     'student_id' => $student->id,
+     'attendance_date' => $attendanceDate->toDateString(),
+    ], [
+     'status' => $this->statusFor($student->id, $index),
+     'note' => null,
+    ]);
+   }
+  }
+ }
 
-    private function statusFor(int $studentId, int $weekIndex): string
-    {
-        $value = ($studentId * 7 + $weekIndex * 5) % 100;
+ private function statusFor(int $studentId, int $weekIndex): string
+ {
+  $value = ($studentId * 7 + $weekIndex * 5) % 100;
 
-        if ($value < 84) {
-            return 'hadir';
-        }
+  if ($value < 84) {
+   return 'hadir';
+  }
 
-        if ($value < 91) {
-            return 'sakit';
-        }
+  if ($value < 91) {
+   return 'sakit';
+  }
 
-        if ($value < 96) {
-            return 'izin';
-        }
+  if ($value < 96) {
+   return 'izin';
+  }
 
-        return 'alpa';
-    }
+  return 'alpa';
+ }
 }

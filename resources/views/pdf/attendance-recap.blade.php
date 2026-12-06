@@ -182,7 +182,8 @@
         <tbody>
             <?php for ($row = 0; $row < $totalRows; $row++): ?>
             <?php $student = $students->get($row); ?>
-            <?php $presentCount = 0; $recordedCount = 0; ?>
+            <?php $presentCount = 0;
+            $recordedCount = 0; ?>
             <tr>
                 <td style="{{ $sNo }}">{{ $row + 1 }}</td>
                 <td class="name" style="{{ $sName }}">{{ $student?->name ?? '' }}</td>
@@ -202,7 +203,8 @@
                 <td style="{{ $sDate }}">{{ $statusCode[$status] ?? '' }}</td>
                 <?php endfor; ?>
                 <?php endforeach; ?>
-                <td style="width: {{ $wPercentage }}mm; max-width: {{ $wPercentage }}mm;">{{ $recordedCount > 0 ? number_format($presentCount / $recordedCount * 100, 1) . '%' : '0%' }}</td>
+                <td style="width: {{ $wPercentage }}mm; max-width: {{ $wPercentage }}mm;">
+                    {{ $recordedCount > 0 ? number_format(($presentCount / $recordedCount) * 100, 1) . '%' : '0%' }}</td>
             </tr>
             <?php endfor; ?>
         </tbody>

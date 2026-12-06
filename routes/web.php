@@ -9,6 +9,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('class-groups', 'pages::class-groups.index')->name('class-groups.index');
     Route::livewire('students', 'pages::students.index')->name('students.index');
     Route::livewire('attendance', 'pages::attendance.index')->name('attendance.index');
+    Route::livewire('attendance/history', 'pages::attendance.history')->name('attendance.history');
 });
 
 require __DIR__.'/settings.php';

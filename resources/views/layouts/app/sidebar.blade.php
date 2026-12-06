@@ -23,8 +23,11 @@
                 <flux:sidebar.item icon="academic-cap" :href="route('students.index')" :current="request()->routeIs('students.*')" wire:navigate>
                     Students
                 </flux:sidebar.item>
-                <flux:sidebar.item icon="clipboard-document-check" :href="route('attendance.index')" :current="request()->routeIs('attendance.*')" wire:navigate>
+                <flux:sidebar.item icon="clipboard-document-check" :href="route('attendance.index')" :current="request()->routeIs('attendance.index')" wire:navigate>
                     Attendance
+                </flux:sidebar.item>
+                <flux:sidebar.item icon="clock" :href="route('attendance.history')" :current="request()->routeIs('attendance.history')" wire:navigate>
+                    Attendance History
                 </flux:sidebar.item>
             </flux:sidebar.group>
         </flux:sidebar.nav>

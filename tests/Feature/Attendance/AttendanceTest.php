@@ -171,3 +171,54 @@ test('attendance rejects status values outside the available options', function 
 
     $this->assertDatabaseCount('attendances', 0);
 });
+
+test('guests are redirected from the attendance history page', function () {
+    $this->get(route('attendance.history'))
+        ->assertRedirect(route('login'));
+});
+
+test('attendance history shows records only for the selected class group', function () {
+    $classGroup = ClassGroup::create(['name' => '7 Filipi']);
+    $otherClassGroup = ClassGroup::create(['name' => '8 Pluto']);
+
+    $student = Student::create([
+        'name' => 'Maya Putri',
+        'birth_date' => '2012-07-24',
+        'class_group_id' => $classGroup->id,
+        'gender' => 'P',
+    ]);
+    $otherStudent = Student::create([
+        'name' => 'Rian Saputra',
+        'birth_date' => '2012-04-22',
+        'class_group_id' => $otherClassGroup->id,
+        'gender' => 'L',
+    ]);
+
+    Attendance::create([
+        'student_id' => $student->id,
+        'attendance_date' => '2026-12-04',
+        'status' => 'sakit',
+        'note' => 'Demam',
+    ]);
+    Attendance::create([
+        'student_id' => $otherStudent->id,
+        'attendance_date' => '2026-12-04',
+        'status' => 'alpa',
+        'note' => null,
+    ]);
+
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test('pages::attendance.history')
+        ->assertSet('classGroupId', '')
+        ->assertSee('Select a class group to view')
+        ->set('classGroupId', $classGroup->id)
+        ->assertSee('04 Dec 2026')
+        ->assertDontSee($student->name)
+        ->assertDontSee($otherStudent->name)
+        ->call('showDateDetails', '2026-12-04')
+        ->assertSee($student->name)
+        ->assertDontSee($otherStudent->name)
+        ->assertSee('Demam')
+        ->assertSee('Sick');
+});

@@ -21,6 +21,7 @@ new #[Title('Students')] class extends Component {
     public string $birth_date = '';
     public ?int $class_group_id = null;
     public string $gender = '';
+    public string $search = '';
     public $csvFile = null;
 
     #[Computed]
@@ -28,8 +29,16 @@ new #[Title('Students')] class extends Component {
     {
         return Student::query()
             ->with('classGroup')
+            ->when(trim($this->search) !== '', function ($query): void {
+                $query->where('name', 'like', '%' . trim($this->search) . '%');
+            })
             ->orderBy('name')
             ->paginate(10);
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
     }
 
     #[Computed]
@@ -318,6 +327,14 @@ new #[Title('Students')] class extends Component {
     @endif
 
     <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+        <div class="border-b border-zinc-200 p-4 dark:border-zinc-700">
+            <input
+                type="search"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Search students by name..."
+                aria-label="Search students by name"
+                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 sm:max-w-sm dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400" />
+        </div>
         <table class="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
             <thead class="bg-zinc-50 dark:bg-zinc-800">
                 <tr>
@@ -355,7 +372,7 @@ new #[Title('Students')] class extends Component {
                 @empty
                 <tr>
                     <td colspan="6" class="px-4 py-8 text-center text-zinc-500">
-                        No students yet. Click "Add Student" to create one.
+                        {{ trim($search) !== '' ? 'No students found for your search.' : 'No students yet. Click "Add Student" to create one.' }}
                     </td>
                 </tr>
                 @endforelse

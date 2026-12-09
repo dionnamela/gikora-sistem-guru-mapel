@@ -388,9 +388,14 @@ test('teacher can download a landscape assignment recap for the selected class g
         'studentRows' => $recapData['studentRows'],
     ])->render();
 
-    expect($reportHtml)->toContain('T1')
-        ->toContain('T2')
-        ->toContain('RATA-RATA')
+    expect($reportHtml)->toContain('<html lang="en">')
+        ->toContain('STUDENT NAME')
+        ->toContain('GENDER')
+        ->toContain('ASSIGNMENTS')
+        ->toContain('A1')
+        ->toContain('A2')
+        ->toContain('AVERAGE')
+        ->toContain('Note: A = Assignment')
         ->toContain('90.00')
         ->toContain('70.00');
 

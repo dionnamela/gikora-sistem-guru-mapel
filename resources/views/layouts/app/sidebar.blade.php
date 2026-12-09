@@ -14,30 +14,43 @@
         </flux:sidebar.header>
 
         <flux:sidebar.nav>
-            <flux:sidebar.group :heading="__('Platform')" class="grid">
-                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
+            <flux:sidebar.group :heading="__('Overview')" class="grid">
+                <flux:sidebar.item icon="home" class="group" :href="route('dashboard')" :current="request()->routeIs('dashboard')"
                     wire:navigate>
-                    Dashboard
+                    <span class="group-data-[current]:text-black dark:group-data-[current]:text-white">Dashboard</span>
                 </flux:sidebar.item>
+            </flux:sidebar.group>
+
+            <flux:sidebar.group :heading="__('Class Management')" class="grid">
                 <flux:sidebar.item icon="users" :href="route('class-groups.index')"
-                    :current="request()->routeIs('class-groups.*')" wire:navigate>
-                    Class Groups
+                    :current="request()->routeIs('class-groups.*')" class="group" wire:navigate>
+                    <span class="group-data-[current]:text-black dark:group-data-[current]:text-white">Class Groups</span>
                 </flux:sidebar.item>
                 <flux:sidebar.item icon="academic-cap" :href="route('students.index')"
-                    :current="request()->routeIs('students.*')" wire:navigate>
-                    Students
+                    :current="request()->routeIs('students.*')" class="group" wire:navigate>
+                    <span class="group-data-[current]:text-black dark:group-data-[current]:text-white">Students</span>
                 </flux:sidebar.item>
+            </flux:sidebar.group>
+
+            <flux:sidebar.group :heading="__('Academic')" class="grid">
                 <flux:sidebar.item icon="clipboard-document-check" :href="route('assignments.index')"
-                    :current="request()->routeIs('assignments.*')" wire:navigate>
-                    Assignments
+                    :current="request()->routeIs('assignments.*')" class="group" wire:navigate>
+                    <span class="group-data-[current]:text-black dark:group-data-[current]:text-white">Assignments</span>
                 </flux:sidebar.item>
-                <flux:sidebar.item icon="clipboard-document-check" :href="route('attendance.index')"
-                    :current="request()->routeIs('attendance.index')" wire:navigate>
-                    Attendance
+                <flux:sidebar.item icon="clipboard-document-check" :href="route('grades.index')"
+                    :current="request()->routeIs('grades.*')" class="group" wire:navigate>
+                    <span class="group-data-[current]:text-black dark:group-data-[current]:text-white">Grade Processing</span>
                 </flux:sidebar.item>
+                <flux:sidebar.item icon="calendar-days" :href="route('attendance.index')"
+                    :current="request()->routeIs('attendance.index')" class="group" wire:navigate>
+                    <span class="group-data-[current]:text-black dark:group-data-[current]:text-white">Attendance</span>
+                </flux:sidebar.item>
+            </flux:sidebar.group>
+
+            <flux:sidebar.group :heading="__('Reports')" class="grid">
                 <flux:sidebar.item icon="clock" :href="route('attendance.history')"
-                    :current="request()->routeIs('attendance.history')" wire:navigate>
-                    Attendance History
+                    :current="request()->routeIs('attendance.history')" class="group" wire:navigate>
+                    <span class="group-data-[current]:text-black dark:group-data-[current]:text-white">Attendance History</span>
                 </flux:sidebar.item>
             </flux:sidebar.group>
         </flux:sidebar.nav>
@@ -45,15 +58,17 @@
         <flux:spacer />
 
         <flux:sidebar.nav>
-            <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit"
-                target="_blank">
-                Repository
-            </flux:sidebar.item>
+            <flux:sidebar.group :heading="__('Resources')" class="grid">
+                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit"
+                    target="_blank">
+                    Repository
+                </flux:sidebar.item>
 
-            <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire"
-                target="_blank">
-                Documentation
-            </flux:sidebar.item>
+                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire"
+                    target="_blank">
+                    Documentation
+                </flux:sidebar.item>
+            </flux:sidebar.group>
         </flux:sidebar.nav>
 
         <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />

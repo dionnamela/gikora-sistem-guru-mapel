@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <title>Rekap Nilai Tugas Mata Pelajaran Informatika</title>
+    <title>Informatics Assignment Score Recap</title>
     <style>
         @page {
             size: A4 landscape;
@@ -129,30 +129,30 @@
     ?>
 
     <div class="header">
-        <h1>Rekap Nilai Tugas Mata Pelajaran Informatika</h1>
+        <h1>Informatics Assignment Score Recap</h1>
         <h2>SMP Gamaliel Palu</h2>
-        <h3>Semester Genap 2026/2027</h3>
+        <h3>Second Semester 2026/2027</h3>
     </div>
 
     <div class="info">
-        <strong>Rombel:</strong> {{ $classGroup->name }}
+        <strong>Class Group:</strong> {{ $classGroup->name }}
     </div>
 
     <table class="recap">
         <thead>
             <tr>
-                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sNo }}">NO</th>
-                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sName }}">NAMA SISWA</th>
-                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sGender }}">L/P</th>
+                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sNo }}">NO.</th>
+                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sName }}">STUDENT NAME</th>
+                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sGender }}">GENDER</th>
                 @if ($assignments->isNotEmpty())
-                    <th class="semester-title" colspan="{{ $assignments->count() }}">TUGAS</th>
+                    <th class="semester-title" colspan="{{ $assignments->count() }}">ASSIGNMENTS</th>
                 @endif
-                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sAverage }}">RATA-RATA</th>
+                <th rowspan="{{ $assignments->isNotEmpty() ? 2 : 1 }}" style="{{ $sAverage }}">AVERAGE</th>
             </tr>
             @if ($assignments->isNotEmpty())
                 <tr>
                     @foreach ($assignments as $assignment)
-                        <th class="date" style="{{ $sTask }}">T{{ $loop->iteration }}</th>
+                        <th class="date" style="{{ $sTask }}">A{{ $loop->iteration }}</th>
                     @endforeach
                 </tr>
             @endif
@@ -176,11 +176,11 @@
         </tbody>
     </table>
 
-    <div class="legend">Keterangan: T = Tugas</div>
+    <div class="legend">Note: A = Assignment</div>
 
     <div class="signatures">
         <div class="signature-left">
-            Mengetahui,<br>Kepala Sekolah
+            Acknowledged by,<br>Principal
             <div class="signature-space"></div>
             <div class="signature-name">
                 Ananda Wilsana, S.Pd., M.Pd.<br>
@@ -188,7 +188,7 @@
             </div>
         </div>
         <div class="signature-right">
-            Palu,<br>Guru Mata Pelajaran Informatika
+            Palu,<br>Informatics Teacher
             <div class="signature-space"></div>
             <div class="signature-name">Gideon Namlea Lesnusa, S.Kom</div>
         </div>

@@ -13,6 +13,10 @@ return new class extends Migration
     {
         Schema::create('assignment_submissions', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('assignment_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('student_id')->constrained()->cascadeOnDelete();
+            $table->decimal('score', 5, 2);
+            $table->unique(['assignment_id', 'student_id']);
             $table->timestamps();
         });
     }

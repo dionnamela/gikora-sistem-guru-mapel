@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('assignments', function (Blueprint $table) {
-            //
+            $table->string('material')->nullable();
+            $table->unsignedInteger('book_page')->nullable();
+            $table->longText('questions')->nullable();
         });
     }
 
@@ -22,7 +24,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('assignments', function (Blueprint $table) {
-            //
+            $table->dropColumn(['material', 'book_page', 'questions']);
         });
     }
 };

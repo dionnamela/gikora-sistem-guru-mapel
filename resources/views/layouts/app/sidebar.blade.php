@@ -27,6 +27,10 @@
                     :current="request()->routeIs('students.*')" wire:navigate>
                     Students
                 </flux:sidebar.item>
+                <flux:sidebar.item icon="clipboard-document-check" :href="route('assignments.index')"
+                    :current="request()->routeIs('assignments.*')" wire:navigate>
+                    Assignments
+                </flux:sidebar.item>
                 <flux:sidebar.item icon="clipboard-document-check" :href="route('attendance.index')"
                     :current="request()->routeIs('attendance.index')" wire:navigate>
                     Attendance

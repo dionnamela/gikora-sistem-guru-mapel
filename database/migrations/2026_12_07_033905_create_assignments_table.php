@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('assignments', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('class_group_id')->constrained()->cascadeOnDelete();
+            $table->string('name');
+            $table->index(['class_group_id', 'name']);
             $table->timestamps();
         });
     }
